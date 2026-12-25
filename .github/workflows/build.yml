@@ -1,0 +1,40 @@
+name: Mod APK derle
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK paketleri
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-30" "build-tools;34.0.0" || true
+          test -f "$ANDROID_HOME/platforms/android-30/android.jar"
+
+      - name: apktool kur
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL -o "$HOME/bin/apktool.jar" \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar
+          printf '#!/bin/sh\nexec java -jar "$HOME/bin/apktool.jar" "$@"\n' > "$HOME/bin/apktool"
+          chmod +x "$HOME/bin/apktool"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Derle ve imzala
+        run: |
+          export ANDROID_NDK="$ANDROID_NDK_LATEST_HOME"
+          bash build.sh tamamulanasker-v3_0_0-1.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamamulanasker-mod
+          path: tamamulanasker-mod.apk
